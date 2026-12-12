@@ -1,0 +1,3 @@
+[submodule "gamekit"]
+	path = gamekit
+	url = https://github.com/nitsuboy/gamekit
