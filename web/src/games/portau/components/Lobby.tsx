@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { AccountPanel } from '@kit/components/AccountPanel';
 import type { AccountView, LeaderboardRow } from '@kit/types';
-import { PortauRules } from '../game/rules';
 import { useGameI18n } from '../i18n';
 
 interface LobbyProps {
@@ -19,6 +18,15 @@ interface LobbyProps {
   onCancelQueue: () => void;
   onJoin: (code: string) => void;
 }
+
+const RULE_KEYS = [
+  'game.rule.play',
+  'game.rule.score',
+  'game.rule.trade',
+  'game.rule.mulligan',
+  'game.rule.joker',
+  'game.rule.end',
+] as const;
 
 export function Lobby({
   queued,
@@ -53,7 +61,7 @@ export function Lobby({
         <p className="eyebrow">{t('game.rated')} · {t('game.casual')}</p>
         <h1>{t('game.title')}</h1>
         <p className="tagline">{t('game.tagline')}</p>
-        <p className="muted">{t('game.pickHint', { rounds: PortauRules.RoundsToWin })}</p>
+        <p className="muted">{t('game.rulesShort')}</p>
       </section>
 
       <div className="lobby-grid">
@@ -68,7 +76,7 @@ export function Lobby({
             </div>
           ) : (
             <>
-              <h2>{t('game.pickPrompt')}</h2>
+              <h2>{t('game.quickMatch')}</h2>
               <div className="play-actions">
                 <button
                   type="button"
@@ -130,6 +138,15 @@ export function Lobby({
           onLogout={onLogout}
         />
       </div>
+
+      <section className="panel rules-panel">
+        <h2>{t('game.rulesTitle')}</h2>
+        <ul className="rules-list">
+          {RULE_KEYS.map((key) => (
+            <li key={key}>{t(key)}</li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

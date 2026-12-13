@@ -9,27 +9,51 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 
 const HUB_URL = process.env.HUB_URL ?? 'http://127.0.0.1:5000/hub';
-const MIN_PICK = 1;
-const MAX_PICK = 5;
-const DEADLINE_MS = 30_000;
+const MATCH_LIMIT_MS = 180_000;
+const POLL_MS = 100;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function waitFor(connection, description, predicate) {
+async function waitFor(description, predicate, timeoutMs = 30_000) {
   const started = Date.now();
-  while (Date.now() - started < DEADLINE_MS) {
+  while (Date.now() - started < timeoutMs) {
     const value = predicate();
     if (value) {
       return value;
     }
-    await sleep(100);
+    await sleep(POLL_MS);
   }
   throw new Error(`Timed out waiting for ${description}`);
 }
 
+function choosePlay(room) {
+  for (const card of room.you.hand) {
+    if (card.joker) {
+      const slot = room.board.findIndex((entry) => entry === null);
+      if (slot >= 0) {
+        return { cardId: card.id, slot };
+      }
+    } else if (card.slot !== null && room.board[card.slot] === null) {
+      return { cardId: card.id, slot: card.slot };
+    }
+  }
+  return null;
+}
+
+function chooseSwap(room) {
+  return room.you.hand.find(
+    (card) => !card.joker && card.slot !== null && room.board[card.slot]?.joker,
+  );
+}
+
+function chooseTrade(room) {
+  return room.you.hand.find((card) => !card.fresh);
+}
+
 async function main() {
   let room = null;
-  let round = null;
+  let stateSeq = 0;
+  let turnResults = 0;
   let over = null;
 
   const connection = new HubConnectionBuilder()
@@ -39,14 +63,16 @@ async function main() {
 
   connection.on('RoomState', (payload) => {
     room = payload;
+    stateSeq++;
     console.log(
-      `RoomState phase=${room.phase} round=${room.roundNumber} score=${room.you.score}-${room.opponent.score} picked=${room.you.picked}`,
+      `RoomState turn=${room.turnNumber} phase=${room.phase} active=${room.activeSeat} yourTurn=${room.yourTurn} score=${room.you.score}-${room.opponent.score} deck=${room.deckCount}`,
     );
   });
   connection.on('RoundResult', (payload) => {
-    round = payload;
+    turnResults++;
+    const card = payload.card ? (payload.card.joker ? 'Joker' : `${payload.card.rank}${payload.card.suit}`) : '-';
     console.log(
-      `RoundResult round=${round.roundNumber} ${round.yourPick ?? '-'} vs ${round.opponentPick ?? '-'} outcome=${round.outcome} reason=${round.reason}`,
+      `RoundResult turn=${payload.turnNumber} ${payload.actor} ${payload.action} card=${card} slot=${payload.slot ?? '-'} points=${payload.points} score=${payload.yourScore}-${payload.opponentScore}`,
     );
   });
   connection.on('MatchOver', (payload) => {
@@ -64,32 +90,74 @@ async function main() {
     throw new Error(`PlayBot failed: ${join?.error ?? 'unknown'}`);
   }
 
-  await waitFor(connection, 'a room', () => room);
-  if (room.phase === 'waiting') {
-    await waitFor(connection, 'the match to start', () => room.phase === 'choosing' && room);
-  }
+  await waitFor('a playing room', () => room?.phase === 'playing' && room);
 
-  let guard = 0;
-  while (!over && guard++ < 200) {
-    if (room.phase === 'choosing' && !room.you.picked) {
-      const pick = MIN_PICK + Math.floor(Math.random() * (MAX_PICK - MIN_PICK + 1));
-      await connection.invoke('SubmitPick', pick);
+  /**
+   * Send one action and wait for the state broadcast that follows it. Trades
+   * keep the same turn number but still rebroadcast, so a sequence counter is
+   * the reliable signal.
+   */
+  const act = async (method, ...args) => {
+    const before = stateSeq;
+    await connection.invoke(method, ...args);
+    await waitFor(`the state after ${method}`, () => stateSeq > before || over);
+  };
+
+  const started = Date.now();
+  while (!over && Date.now() - started < MATCH_LIMIT_MS) {
+    if (room?.phase === 'playing' && room.yourTurn && !room.paused) {
+      if (room.you.hasPlayable) {
+        const play = choosePlay(room);
+        if (play) {
+          await act('PlayCard', play.cardId, play.slot);
+          continue;
+        }
+      }
+
+      if (room.you.hasSwap) {
+        const card = chooseSwap(room);
+        if (card) {
+          await act('SwapJoker', card.id);
+          continue;
+        }
+      }
+
+      if (room.you.canMulligan) {
+        await act('Mulligan');
+        continue;
+      }
+
+      if (room.you.canTrade) {
+        const card = chooseTrade(room);
+        if (card) {
+          await act('TradeCard', card.id);
+          continue;
+        }
+      }
+
+      if (room.you.canEndTurn) {
+        await act('EndTurn');
+        continue;
+      }
     }
-    await sleep(150);
+
+    await sleep(POLL_MS);
   }
 
   if (!over) {
     throw new Error('The match did not finish');
   }
-  if (!round) {
-    throw new Error('No round was ever resolved');
+  if (turnResults === 0) {
+    throw new Error('No turn was ever resolved');
   }
-  if (over.winner !== 'you' && over.winner !== 'opponent') {
+  if (!['you', 'opponent', 'draw'].includes(over.winner)) {
     throw new Error(`Unexpected match result: ${JSON.stringify(over)}`);
   }
 
   await connection.stop();
-  console.log(`OK — ${over.winner} won (${over.reason}), ${room.you.score}-${room.opponent.score}`);
+  console.log(
+    `OK — ${over.winner} (${over.reason}), ${room.you.score}-${room.opponent.score} after ${turnResults} turns`,
+  );
 }
 
 main().catch((error) => {

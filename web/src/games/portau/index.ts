@@ -5,7 +5,7 @@ import { gameDictionaries } from './i18n';
  * a second game is a new folder plus a different import in `main.tsx`.
  */
 export const portauGame = {
-  id: 'portau-skeleton',
+  id: 'portau',
   title: 'Portau',
   i18n: gameDictionaries,
 };

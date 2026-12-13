@@ -3,4 +3,5 @@
   <Project Path="Portau.Domain/Portau.Domain.csproj" />
   <Project Path="Portau.Domain.Tests/Portau.Domain.Tests.csproj" />
   <Project Path="Portau.Server/Portau.Server.csproj" />
+  <Project Path="Portau.Server.Tests/Portau.Server.Tests.csproj" />
 </Solution>

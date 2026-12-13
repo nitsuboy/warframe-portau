@@ -22,9 +22,33 @@ public sealed class PortauHub : GameHubBase<PortauHub>
     {
     }
 
-    public Task SubmitPick(int pick)
+    public Task PlayCard(string cardId, int? slot)
     {
         AllowMessage();
-        return SubmitActionAsync(PortauGameActions.Pick(pick));
+        return SubmitActionAsync(PortauGameActions.Play(cardId, slot));
+    }
+
+    public Task SwapJoker(string cardId)
+    {
+        AllowMessage();
+        return SubmitActionAsync(PortauGameActions.Swap(cardId));
+    }
+
+    public Task TradeCard(string cardId)
+    {
+        AllowMessage();
+        return SubmitActionAsync(PortauGameActions.Trade(cardId));
+    }
+
+    public Task Mulligan()
+    {
+        AllowMessage();
+        return SubmitActionAsync(PortauGameActions.Mulligan());
+    }
+
+    public Task EndTurn()
+    {
+        AllowMessage();
+        return SubmitActionAsync(PortauGameActions.EndTurn());
     }
 }

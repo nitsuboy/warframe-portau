@@ -5,9 +5,15 @@ GameKit owns the shared half — rooms, matchmaking, clocks, reconnects, bots,
 accounts, Elo, the SignalR transport and the React connection shell — and this
 repository supplies only Portau's rules and views.
 
-The rules in `server/Portau.Domain` and `web/src/games/portau` are a **buildable
-placeholder**: both seats secretly pick 1–5, the higher pick wins the round, and
-the first seat to three rounds takes the match. Replace them with the real game.
+Portau is played with a 56-card deck — four suits of A–K plus four Jokers — on
+a board of 13 ranked slots. Both hands of four are public; only the deck order
+is hidden. A card scores by its position among the occupied slots: 2 points
+outside the occupied range, 4 between unequal distances and 7 exactly in the
+middle. Trades cost a point, Jokers are wild and can later be taken by the real
+card, and the highest score wins once all 13 slots are full.
+
+The full rules checklist lives in
+[`.opencode/skills/portau-rules/SKILL.md`](.opencode/skills/portau-rules/SKILL.md).
 
 ## Layout
 
@@ -18,6 +24,7 @@ server/
   Portau.Server/             IGameEngine adapter, DTOs, IGameModule, hub
   Portau.Api/                Composition root: DI, config, SQLite, SignalR host
   Portau.Domain.Tests/       Fast rules tests
+  Portau.Server.Tests/       Action codec and engine-transition tests
 web/
   src/games/portau/          Game module: types, hook, i18n, components
   src/App.tsx, main.tsx      Composition root selecting this game
@@ -47,7 +54,8 @@ git submodule update --init --recursive
 ## Build and test
 
 ```bash
-# Server (also builds the GameKit projects)
+# Server (also builds the GameKit projects). Use a .NET install that includes
+# the ASP.NET Core shared runtime: Portau.Api and Portau.Server.Tests need it.
 dotnet build server/Portau.slnx
 dotnet test server/Portau.slnx
 
@@ -85,9 +93,11 @@ SQLite lives in `server/data/portau.db` by default; override it with
 | Concern | File |
 | ------- | ---- |
 | Rules and win condition | `server/Portau.Domain/PortauRules.cs`, `PortauMatch.cs` |
+| Scoring | `server/Portau.Domain/Scoring.cs` |
+| Cards and deck | `server/Portau.Domain/Card.cs`, `Deck.cs` |
 | Bot behaviour | `server/Portau.Domain/PortauBot.cs` |
 | Action JSON | `server/Portau.Server/PortauGameActions.cs` |
-| Per-seat state / round DTOs | `server/Portau.Server/PortauDtos.cs`, `PortauGameModule.cs` |
+| Per-seat state / turn DTOs | `server/Portau.Server/PortauDtos.cs`, `PortauGameModule.cs` |
 | Hub action methods | `server/Portau.Server/PortauHub.cs` |
 | Wire types | `web/src/games/portau/game/types.ts` |
 | Client state and actions | `web/src/games/portau/usePortau.ts` |
@@ -96,8 +106,12 @@ SQLite lives in `server/data/portau.db` by default; override it with
 
 Portau's server code must stay behind GameKit's two seams: implement
 `IGameEngine` (pure rules) and `IGameModule` (per-seat projections), and derive
-the hub from `GameHubBase<PortauHub>`. Do not leak the opponent's pending pick
-through `StateView` — hidden information stays hidden there.
+the hub from `GameHubBase<PortauHub>`. Both hands and the board are public by
+design; never expose the deck order through `StateView`.
+
+GameKit's draw support lives on the `feat/draws` branch: a match may finish
+with no winner, `MatchOver.winner` is `"draw"`, and both accounts receive 0.5
+Elo. Build the submodule on that branch until it is merged upstream.
 
 ## Upgrade GameKit
 

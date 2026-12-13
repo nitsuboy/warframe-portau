@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { LanguageSwitcher } from '@kit/components/LanguageSwitcher';
 import { BootScreen, ConnectionBanner, ErrorToast } from '@kit/components/Status';
 import { Lobby } from '@game/components/Lobby';
 import { ResultScreen } from '@game/components/ResultScreen';
-import { RoundOverlay } from '@game/components/RoundOverlay';
 import { Table } from '@game/components/Table';
+import { TurnBanner } from '@game/components/TurnBanner';
 import { WaitingRoom } from '@game/components/WaitingRoom';
 import { useGameI18n } from '@game/i18n';
 import { portauGame } from '@game/index';
@@ -13,22 +12,7 @@ import { usePortau } from '@game/usePortau';
 export default function App() {
   const { t } = useGameI18n();
   const game = usePortau();
-  const [pendingPick, setPendingPick] = useState<number | null>(null);
-  const { room } = game;
-
-  // The pick only counts while the current room is still accepting one, so a
-  // stale value from the previous round can never lock the next table.
-  const activePendingPick =
-    room && room.phase === 'choosing' && !room.you.picked ? pendingPick : null;
-
-  const handlePick = (value: number) => {
-    if (!room || room.you.picked || activePendingPick !== null || room.phase !== 'choosing') {
-      return;
-    }
-
-    setPendingPick(value);
-    void game.actions.pick(value);
-  };
+  const { room, turn, over } = game;
 
   if (!game.booted) {
     return (
@@ -55,19 +39,22 @@ export default function App() {
       {room ? (
         room.phase === 'waiting' ? (
           <WaitingRoom room={room} onLeave={() => void game.actions.leave()} />
-        ) : room.phase === 'over' && !game.round ? (
+        ) : room.phase === 'over' ? (
           <ResultScreen
             room={room}
-            over={game.over}
+            over={over}
             onRematch={() => void game.actions.rematch()}
             onLeave={() => void game.actions.leave()}
           />
         ) : (
           <Table
             room={room}
-            pendingPick={activePendingPick}
-            overlayVisible={game.round !== null}
-            onPick={handlePick}
+            pending={game.pending}
+            onPlay={game.actions.playCard}
+            onSwap={game.actions.swapJoker}
+            onTrade={game.actions.tradeCard}
+            onMulligan={game.actions.mulligan}
+            onEndTurn={game.actions.endTurn}
             onLeave={() => void game.actions.leave()}
           />
         )
@@ -88,7 +75,7 @@ export default function App() {
         />
       )}
 
-      {game.round && room && room.phase !== 'waiting' && <RoundOverlay round={game.round} />}
+      {turn && room && <TurnBanner turn={turn} room={room} />}
 
       {game.status !== 'online' && (
         <ConnectionBanner status={game.status} retrying={!room} />

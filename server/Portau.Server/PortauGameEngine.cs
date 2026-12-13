@@ -6,60 +6,80 @@ using Portau.Domain;
 namespace Portau.Server;
 
 /// <summary>
-/// Adapts the pure <see cref="PortauMatch"/> to GameKit's rules contract. The
-/// framework owns rooms, clocks and reconnects; this class only translates
-/// actions and steps.
+/// Adapts the pure <see cref="PortauMatch"/> to GameKit's rules contract. One
+/// completed turn is one framework step; trades keep the turn open, so they do
+/// not advance the room clock or switch the active seat.
 /// </summary>
 public sealed class PortauGameEngine : IGameEngine
 {
-    public PortauMatch Match { get; } = new();
+    public PortauGameEngine(PortauMatch? match = null)
+    {
+        Match = match ?? new PortauMatch();
+    }
+
+    public PortauMatch Match { get; }
 
     public GamePhase Phase => Match.IsOver ? GamePhase.Over : GamePhase.Active;
 
-    public TurnMode Mode => TurnMode.Simultaneous;
+    public TurnMode Mode => TurnMode.Alternating;
 
-    public Seat? ActiveSeat => null;
+    public Seat? ActiveSeat => Match.ActiveSeat;
 
     public Seat? Winner => Match.Winner;
 
     public bool IsOver => Match.IsOver;
 
-    public bool CanAdvance => Match.CanResolve;
+    public bool CanAdvance => Match.CanAdvance;
 
-    public bool HasActed(Seat seat) => Match.HasPicked(seat);
+    /// <summary>Only meaningful in simultaneous games; Portau is alternating.</summary>
+    public bool HasActed(Seat seat) => false;
 
     public bool TryAct(Seat seat, JsonElement action, out string? error)
     {
-        if (!PortauGameActions.TryDecodePick(action, out var pick))
+        if (!PortauGameActions.TryDecode(action, out var decoded))
         {
-            error = "invalid_action";
+            error = "invalid_pick";
             return false;
         }
 
-        return Match.TryPick(seat, pick, out error);
+        var ok = decoded.Type switch
+        {
+            "play" => Match.TryPlay(seat, decoded.CardId, decoded.Slot, out _),
+            "swap" => Match.TrySwap(seat, decoded.CardId, out _),
+            "trade" => Match.TryTrade(seat, decoded.CardId, out _),
+            "mulligan" => Match.TryMulligan(seat, out _),
+            "endTurn" => Match.TryEndTurn(seat, out _),
+            _ => false,
+        };
+
+        // Every expected rejection maps to the kit's generic invalid-pick
+        // message; the web already hides illegal actions from the player.
+        error = ok ? null : "invalid_pick";
+        return ok;
     }
 
     public GameStep Advance()
     {
-        var result = Match.Resolve();
-        return new GameStep(StepReason.Action, result.MatchWinner, result.MatchOver, result);
+        var result = Match.CompleteTurn();
+        return new GameStep(StepReason.Action, result.Winner, result.MatchOver, result);
     }
 
     public GameStep AdvanceTimeout()
     {
-        var result = Match.ResolveTimeout();
-        return new GameStep(StepReason.Timeout, result.MatchWinner, result.MatchOver, result);
+        var result = Match.ForfeitTurn();
+        return new GameStep(StepReason.Timeout, result.Winner, result.MatchOver, result);
     }
 
     public bool TryBotAction(Seat seat, out JsonElement action)
     {
-        if (Match.IsOver || Match.HasPicked(seat))
+        var move = PortauBot.Choose(Match, seat);
+        if (move is null)
         {
             action = default;
             return false;
         }
 
-        action = PortauGameActions.Pick(PortauBot.Choose());
+        action = PortauGameActions.Encode(move);
         return true;
     }
 }

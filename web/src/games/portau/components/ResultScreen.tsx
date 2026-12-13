@@ -1,5 +1,4 @@
 import type { MatchOver } from '@kit/types';
-import { PortauRules } from '../game/rules';
 import type { RoomState } from '../game/types';
 import { useGameI18n } from '../i18n';
 
@@ -12,24 +11,43 @@ interface ResultScreenProps {
 
 export function ResultScreen({ room, over, onRematch, onLeave }: ResultScreenProps) {
   const { t } = useGameI18n();
-  const won = over?.winner === 'you';
+
+  const winner =
+    over?.winner ??
+    (room.winnerSeat === null
+      ? 'draw'
+      : room.winnerSeat === room.yourSeat
+        ? 'you'
+        : 'opponent');
+
+  const headline =
+    winner === 'you'
+      ? t('game.matchWin')
+      : winner === 'opponent'
+        ? t('game.matchLoss')
+        : t('game.matchDraw');
+
+  const reason = over?.reason ?? room.endReason ?? 'score';
   const endKey =
-    over?.reason === 'abandoned'
-      ? 'game.endReason.abandoned'
-      : over?.reason === 'wo'
-        ? 'game.endReason.wo'
-        : 'game.endReason.score';
+    reason === 'forfeit'
+      ? 'game.endReason.forfeit'
+      : reason === 'abandoned'
+        ? 'game.endReason.abandoned'
+        : reason === 'wo'
+          ? 'game.endReason.wo'
+          : 'game.endReason.score';
 
   return (
-    <main className={`result ${won ? 'won' : 'lost'}`}>
+    <main className={`result ${winner === 'you' ? 'won' : winner === 'opponent' ? 'lost' : 'draw'}`}>
       <p className="eyebrow">
-        {room.rated ? t('game.rated') : t('game.casual')} · {t('game.round', { number: room.roundNumber })}
+        {room.rated ? t('game.rated') : t('game.casual')} ·{' '}
+        {t('game.turn', { number: room.turnNumber })}
       </p>
-      <h1>{won ? t('game.matchWin') : t('game.matchLoss')}</h1>
+      <h1>{headline}</h1>
       <p className="final-score">
         {room.you.score} — {room.opponent.score}
       </p>
-      <p className="muted">{t(endKey, { rounds: PortauRules.RoundsToWin })}</p>
+      <p className="muted">{t(endKey)}</p>
 
       {over?.ratingDelta != null && (
         <p className={`rating-delta ${over.ratingDelta >= 0 ? 'up' : 'down'}`}>

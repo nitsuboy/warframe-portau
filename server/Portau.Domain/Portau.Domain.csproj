@@ -10,4 +10,8 @@
     <ProjectReference Include="..\..\gamekit\server\GameKit.Domain\GameKit.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Portau.Domain.Tests" />
+  </ItemGroup>
+
 </Project>
