@@ -2,8 +2,9 @@ import type { GameTranslationKey } from './en';
 
 export const gameZh: Record<GameTranslationKey, string> = {
   'game.title': 'Portau',
-  'game.tagline': '56 张牌的对决：明手牌、Joker 与完美的 7 分空档。',
-  'game.rulesShort': '填满 13 个格位。按位置得 2、4 或 7 分。分数高者获胜。',
+  'game.tagline': 'Warframe 首款原创卡牌游戏：明手牌、万能 Joker 与完美的 7 分空档。',
+  'game.rulesShort':
+    '十三个有序格位，双方各四张明牌。按位置得 2、4 或 7 分，花分数换牌，填满牌桌即收下底池。',
   'game.rulesTitle': '玩法',
   'game.rule.play': '普通牌只能放在它对应的 A–K 格位。Joker 可以放在任意空格。',
   'game.rule.score': '落在已有牌范围之外得 2 分，两侧距离不等得 4 分，正好居中得 7 分。',
