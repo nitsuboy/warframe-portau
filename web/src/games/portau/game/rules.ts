@@ -26,11 +26,12 @@ export const RANK_LABELS = [
   'K',
 ] as const;
 
+// Sigil glyphs instead of playing-card pips: suits are cosmetic on the wire.
 export const SUIT_GLYPHS = {
-  suns: '☀',
+  suns: '☉',
   moons: '☾',
-  blooms: '✿',
-  cores: '◉',
+  blooms: '❋',
+  cores: '⬢',
 } as const;
 
 export function rankLabel(slot: number): string {
