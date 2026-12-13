@@ -1,0 +1,21 @@
+.git
+.gitignore
+.github
+.opencode
+README.md
+TODO.md
+
+# Build output and local state
+**/bin
+**/obj
+**/node_modules
+**/dist
+data
+*.db
+*.db-shm
+*.db-wal
+
+# Editor and OS noise
+.vscode
+.idea
+.DS_Store
