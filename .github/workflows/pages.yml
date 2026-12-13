@@ -18,12 +18,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The web build resolves @kit from the gamekit submodule.
           submodules: recursive
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -39,10 +39,10 @@ jobs:
         working-directory: web
         env:
           # Repository variable: https://<host>/hub of the deployed API.
-          VITE_HUB_URL: ${{ vars.VITE_HUB_URL }}
+          VITE_HUB_URL: ${{ secrets.VITE_HUB_URL }}
 
       # vite.config.ts already uses base './', so project pages subpaths work.
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
 
