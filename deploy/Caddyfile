@@ -1,0 +1,33 @@
+# Public entry point for the VPS deployment.
+#
+# DuckDNS: point the A record at the VPS IP and open ports 80 and 443. Caddy
+# obtains the certificate over HTTP-01, so no DuckDNS token is needed. A
+# wildcard or DNS-01 setup would need caddy-dns/duckdns instead.
+#
+# DOMAIN comes from .env through docker compose. Kestrel and nginx stay on the
+# internal compose network; only Caddy binds public ports, which keeps the
+# single trusted proxy hop that Portau.Api's ForwardedHeaders config expects.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	@api path /hub* /health
+	handle @api {
+		reverse_proxy api:8080 {
+			# SignalR falls back to long polling when WebSockets are blocked;
+			# disabling buffering keeps those responses streaming.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:8080
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

@@ -3,9 +3,9 @@ import type { GameTranslationKey } from './en';
 export const gamePt: Record<GameTranslationKey, string> = {
   'game.title': 'Portau',
   'game.tagline':
-    'Um duelo de 56 cartas com mãos abertas, Jokers e o intervalo perfeito de 7 pontos.',
+    'O primeiro card game original de Warframe: mãos abertas, Jokers e o intervalo perfeito de 7 pontos.',
   'game.rulesShort':
-    'Preencha os 13 espaços. Marque 2, 4 ou 7 pontos conforme a posição. Quem tiver mais pontos vence.',
+    'Treze espaços ordenados, quatro cartas à vista para cada lado. Marque 2, 4 ou 7 pela posição, pague para trocar e leve o pote quando o tabuleiro fechar.',
   'game.rulesTitle': 'Como jogar',
   'game.rule.play':
     'Uma carta normal vai para o seu espaço A–K. Um Joker vai para qualquer espaço vazio.',

@@ -31,8 +31,7 @@ export default function App() {
     <div className="app-shell">
       <div className="ambient" aria-hidden="true" />
 
-      <header className="topbar">
-        <span className="brand">{t('game.title')}</span>
+      <header className={room ? 'topbar topbar--hidden' : 'topbar'}>
         <LanguageSwitcher />
       </header>
 

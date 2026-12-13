@@ -57,14 +57,13 @@ export function Lobby({
 
   return (
     <main className="lobby">
-      <section className="hero">
-        <p className="eyebrow">{t('game.rated')} · {t('game.casual')}</p>
-        <h1>{t('game.title')}</h1>
-        <p className="tagline">{t('game.tagline')}</p>
-        <p className="muted">{t('game.rulesShort')}</p>
-      </section>
-
       <div className="lobby-grid">
+        <section className="hero">
+          <p className="eyebrow">{t('game.rated')} · {t('game.casual')}</p>
+          <h1>{t('game.title')}</h1>
+          <p className="tagline">{t('game.tagline')}</p>
+          <p className="muted">{t('game.rulesShort')}</p>
+        </section>
         <section className="panel play-panel">
           {queued ? (
             <div className="queue">
@@ -137,16 +136,16 @@ export function Lobby({
           }}
           onLogout={onLogout}
         />
+        <section className="panel rules-panel">
+          <h2>{t('game.rulesTitle')}</h2>
+          <ul className="rules-list">
+            {RULE_KEYS.map((key) => (
+              <li key={key}>{t(key)}</li>
+            ))}
+          </ul>
+        </section>
       </div>
 
-      <section className="panel rules-panel">
-        <h2>{t('game.rulesTitle')}</h2>
-        <ul className="rules-list">
-          {RULE_KEYS.map((key) => (
-            <li key={key}>{t(key)}</li>
-          ))}
-        </ul>
-      </section>
     </main>
   );
 }

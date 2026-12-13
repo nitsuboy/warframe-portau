@@ -5,12 +5,24 @@ GameKit owns the shared half — rooms, matchmaking, clocks, reconnects, bots,
 accounts, Elo, the SignalR transport and the React connection shell — and this
 repository supplies only Portau's rules and views.
 
-Portau is played with a 56-card deck — four suits of A–K plus four Jokers — on
-a board of 13 ranked slots. Both hands of four are public; only the deck order
-is hidden. A card scores by its position among the occupied slots: 2 points
-outside the occupied range, 4 between unequal distances and 7 exactly in the
-middle. Trades cost a point, Jokers are wild and can later be taken by the real
-card, and the highest score wins once all 13 slots are full.
+**Portau** is Warframe's first original card game, dealt at the Portau tables of
+the Lastbloom Lounge in Fornax, in the Tau system. The deck holds 56 cards: Suns
+and Moons in red, Blooms and Cores in blue, each suit running Ace to King, plus
+four unsuited Jokers. Its court cards are members of the Seven with their faces
+crudely crossed out — Tuvul as King, Nitokh as Queen, Tormis as Jack and Ballas
+as the Joker.
+
+The table is 13 slots in rank order, A through K. Both players hold four cards
+face up, so only the deck order is hidden. A normal card plays on its own slot;
+a Joker plays on any empty slot and still counts as occupied for later scoring.
+A placement scores by where it lands among occupied slots — 2 points outside the
+occupied range, 4 between two occupied slots at unequal distances, 7 when the
+gap splits exactly in half. Before placing, a player may pay 1 point to trade a
+hand card for the top of the deck, four times per match; a player holding
+nothing playable may discard the whole hand and draw four for free. Later,
+whoever holds the real card may spend a turn claiming the Joker off the board,
+scoring nothing for the swap. When all 13 slots are filled, the higher score
+takes the pot — 36 points beats 31 in the best possible match.
 
 The full rules checklist lives in
 [`.opencode/skills/portau-rules/SKILL.md`](.opencode/skills/portau-rules/SKILL.md).
@@ -87,6 +99,56 @@ Vite proxies `/hub` to `http://127.0.0.1:5000`. For a deployed server set
 
 SQLite lives in `server/data/portau.db` by default; override it with
 `ConnectionStrings__Portau` or change `Storage:DataDirectory`.
+
+## Deploy
+
+Two pieces: the static client on GitHub Pages, the SignalR server plus SQLite
+in Docker on a VPS behind Caddy and DuckDNS. Pages only serves files, so the
+client must be built with `VITE_HUB_URL` pointing at the VPS.
+
+### Backend (VPS, Docker Compose)
+
+```bash
+git clone --recurse-submodules <this-repo>
+cd warframe-portau
+cp .env.example .env      # set DOMAIN and PAGES_HOST
+./deploy.sh               # pull, build, restart, wait for /health
+```
+
+`deploy.sh` wraps `docker compose` for a repeatable release: `git pull --ff-only`
+plus submodule update, `docker compose build`, `up -d --remove-orphans`, then it
+polls the container healthcheck for up to 180s and probes
+`https://$DOMAIN/health`. Flags: `--no-pull`, `--no-build`, `--allow-dirty`
+(tolerate local changes during pull), `--dry-run`. Without the exec bit, run
+`bash deploy.sh`.
+
+Prerequisites:
+
+- DuckDNS A record for `DOMAIN` pointing at the VPS, ports 80 and 443 open.
+  Caddy gets the certificate over HTTP-01; no DuckDNS token is involved.
+- `PAGES_HOST` must be the Pages origin only, e.g. `owner.github.io`.
+- SQLite is a single file in the `portau-data` volume. Run one replica: two
+  containers on the same file will corrupt it.
+
+Services: `api` (`server/Portau.Api/Dockerfile`, no published port), `web`
+(nginx serving the built client, internal only) and `caddy` (public 80/443).
+Caddy routes `/hub*` and `/health` to the API and everything else to nginx.
+
+### Frontend (GitHub Pages)
+
+1. Repository settings → Pages → Source: **GitHub Actions**.
+2. Repository variables → `VITE_HUB_URL=https://<DOMAIN>/hub`.
+3. Push to `main`; `.github/workflows/pages.yml` lints, builds and deploys.
+
+The workflow checks out submodules because the client imports `@kit` from
+`gamekit/web`. `base: './'` in `web/vite.config.ts` makes project pages
+subpaths work without extra config.
+
+### Changing the domain
+
+Update `DOMAIN` (and `PAGES_HOST` if the Pages origin changed) in `.env`,
+then `docker compose up -d` to restart Caddy and the API with the new CORS
+origins. Pages only needs a rebuild if `VITE_HUB_URL` changed.
 
 ## Where to change the game
 

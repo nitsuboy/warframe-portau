@@ -1,0 +1,4 @@
+# The root .dockerignore already excludes node_modules and dist; this file only
+# matters when building from web/ on its own.
+node_modules
+dist

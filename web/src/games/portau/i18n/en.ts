@@ -1,8 +1,9 @@
 export const gameEn = {
   'game.title': 'Portau',
-  'game.tagline': 'A 56-card duel of open hands, Jokers and the perfect 7-point gap.',
+  'game.tagline':
+    "Warframe's first original card game: open hands, wild Jokers and the perfect 7-point gap.",
   'game.rulesShort':
-    'Fill all 13 slots. Score 2, 4 or 7 by position. The higher score wins.',
+    'Thirteen ranked slots, four open cards each. Score 2, 4 or 7 by position, pay points to trade, and take the pot when the board fills.',
   'game.rulesTitle': 'How to play',
   'game.rule.play':
     'A normal card goes on its own A–K slot. A Joker goes on any empty slot.',

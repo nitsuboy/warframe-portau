@@ -30,8 +30,8 @@ export function CardFace({ card, compact = false, selected = false, dimmed = fal
     <span className={classes} aria-hidden="true">
       {card.joker ? (
         <>
-          <span className="card-rank">★</span>
-          <span className="card-suit">JOKER</span>
+          <span className="card-rank">◈</span>
+          <span className="card-suit">{t('game.joker').toUpperCase()}</span>
         </>
       ) : (
         <>
